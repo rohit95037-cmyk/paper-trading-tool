@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>India Stock Trading AI</title>
+  <link rel="stylesheet" href="style.css?v=6" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">▲</span>
+      <div>
+        <h1>India Stock Trading AI</h1>
+        <p class="tagline">NSE Paper Trading Platform</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="balance-chip" id="balanceChip">
+        <span class="bc-label">Cash</span>
+        <span class="bc-value" id="balanceValue">₹ 1,00,000.00</span>
+      </div>
+      <div class="market-status" id="marketStatus">
+        <span class="dot"></span>
+        <span id="marketStatusText">Checking market…</span>
+      </div>
+      <div class="clock" id="clock">--:--:--</div>
+      <button class="refresh-btn" id="refreshBtn">
+        <span class="refresh-icon">⟳</span> Refresh
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="scanner">Scanner</button>
+    <button class="tab" data-tab="movers">Gainers &amp; Losers</button>
+    <button class="tab" data-tab="trade">Trade</button>
+    <button class="tab" data-tab="portfolio">Portfolio</button>
+    <button class="tab" data-tab="orders">Orders <span class="orders-badge" id="ordersBadge" hidden>0</span></button>
+    <button class="tab" data-tab="history">History</button>
+  </nav>
+
+  <main>
+    <!-- ============================== SCANNER ============================== -->
+    <section class="tab-panel" id="tab-scanner">
+      <div class="criteria-strip">
+        <div class="criteria-item">
+          <span class="crit-label">Monthly RSI</span>
+          <span class="crit-val hot">&gt; 60</span>
+        </div>
+        <div class="criteria-item">
+          <span class="crit-label">Weekly RSI</span>
+          <span class="crit-val hot">&gt; 60</span>
+        </div>
+        <div class="criteria-item">
+          <span class="crit-label">Daily RSI</span>
+          <span class="crit-val">50 – 52 (pivot zone)</span>
+        </div>
+        <div class="criteria-item">
+          <span class="crit-label">ADX (14)</span>
+          <span class="crit-val hot">&gt; 25</span>
+        </div>
+        <div class="criteria-item">
+          <span class="crit-label">RSI Period</span>
+          <span class="crit-val">14</span>
+        </div>
+        <div class="criteria-item">
+          <span class="crit-label">Universe</span>
+          <span class="crit-val">NIFTY 100 Equity</span>
+        </div>
+      </div>
+
+      <section class="status-panel" id="scanPanel">
+        <div class="scan-progress" id="scanProgress">
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-text" id="progressText">Idle</div>
+        </div>
+        <div class="scan-stats" id="scanStats"></div>
+      </section>
+
+      <section class="results-section">
+        <div class="results-head">
+          <h2>Momentum Candidates <span class="count-badge" id="resultCount">0</span></h2>
+          <div class="last-updated" id="lastUpdated">—</div>
+        </div>
+        <div class="table-wrap">
+          <table id="resultsTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Symbol</th>
+                <th class="num">Price (₹)</th>
+                <th class="num">Chg %</th>
+                <th class="num">RSI D</th>
+                <th class="num">RSI W</th>
+                <th class="num">RSI M</th>
+                <th class="num">ADX</th>
+                <th class="num">SMA 20</th>
+                <th class="num">SMA 50</th>
+                <th>52W Range</th>
+                <th>AI Signal</th>
+                <th>AI Summary</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="emptyState" hidden>
+          <div class="empty-icon">◌</div>
+          <p>No candidates match the RSI criteria yet.</p>
+          <p class="empty-sub">Run a scan to analyze all NIFTY 100 equity stocks.</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============================== MOVERS ============================== -->
+    <section class="tab-panel" id="tab-movers" hidden>
+      <div class="index-strip" id="indexStrip">
+        <div class="idx-card"><span class="idx-label">Loading indices…</span></div>
+      </div>
+
+      <div class="gainers-layout">
+        <div class="panel gl-card">
+          <h3 class="gl-title up">Top Gainers <span class="count-badge">7</span></h3>
+          <div id="gainersBody" class="gl-list"><div class="gl-loading">Loading…</div></div>
+        </div>
+        <div class="panel gl-card">
+          <h3 class="gl-title down">Top Losers <span class="count-badge">7</span></h3>
+          <div id="losersBody" class="gl-list"><div class="gl-loading">Loading…</div></div>
+        </div>
+      </div>
+      <div class="gl-asof" id="glAsOf">—</div>
+    </section>
+
+    <!-- ============================== TRADE ============================== -->
+    <section class="tab-panel" id="tab-trade" hidden>
+      <div class="trade-layout">
+        <div class="watch-col">
+          <div class="panel">
+            <h3>Watchlist <span class="count-badge" id="watchCount">0</span></h3>
+            <div class="search-box">
+              <span class="search-icon">⌕</span>
+              <input type="text" id="watchSearch" placeholder="Search NSE stocks…" autocomplete="off" />
+              <button class="search-btn" id="searchBtn">Search</button>
+            </div>
+            <div class="watchlist" id="watchlistBody">
+              <div class="empty-state compact" id="watchEmpty" hidden>
+                <p>Type to search NSE stocks</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ticket-col">
+          <div class="panel ticket" id="ticketPanel">
+            <div class="ticket-empty" id="ticketEmpty">
+              <div class="empty-icon">◌</div>
+              <h3>Select a stock to trade</h3>
+              <p>Search the watchlist or click a scanner result</p>
+            </div>
+
+            <div class="ticket-content" id="ticketContent" hidden>
+              <div class="ticket-head">
+                <div>
+                  <h3 id="ticketSymbol">—</h3>
+                  <p class="ticket-name" id="ticketName">—</p>
+                </div>
+                <div class="ticket-price-box">
+                  <div class="ticket-price" id="ticketPrice">—</div>
+                  <div class="ticket-chg" id="ticketChg">—</div>
+                </div>
+              </div>
+
+              <div class="signal-strip" id="signalStrip">
+                <span class="signal-tag" id="ticketSignal">—</span>
+                <span class="signal-reason" id="ticketSignalReason">—</span>
+              </div>
+
+              <div class="indicator-grid">
+                <div class="ind-item"><span class="ind-label">RSI D</span><span class="ind-val" id="tRsiD">—</span></div>
+                <div class="ind-item"><span class="ind-label">RSI W</span><span class="ind-val" id="tRsiW">—</span></div>
+                <div class="ind-item"><span class="ind-label">RSI M</span><span class="ind-val" id="tRsiM">—</span></div>
+                <div class="ind-item"><span class="ind-label">ADX</span><span class="ind-val" id="tAdx">—</span></div>
+                <div class="ind-item"><span class="ind-label">SMA 20</span><span class="ind-val" id="tSma20">—</span></div>
+                <div class="ind-item"><span class="ind-label">SMA 50</span><span class="ind-val" id="tSma50">—</span></div>
+                <div class="ind-item"><span class="ind-label">Day High</span><span class="ind-val" id="tHigh">—</span></div>
+                <div class="ind-item"><span class="ind-label">Day Low</span><span class="ind-val" id="tLow">—</span></div>
+              </div>
+
+              <div class="order-box">
+                <div class="order-row">
+                  <label>Quantity</label>
+                  <div class="qty-control">
+                    <button class="qty-btn" id="qtyMinus">−</button>
+                    <input type="number" id="qtyInput" value="1" min="1" step="1" />
+                    <button class="qty-btn" id="qtyPlus">+</button>
+                  </div>
+                </div>
+                <div class="order-row">
+                  <label>Order Price (₹)</label>
+                  <div class="qty-control">
+                    <button class="qty-btn" id="priceMinus">−</button>
+                    <input type="number" id="priceInput" min="0.01" step="0.05" value="0" />
+                    <button class="qty-btn" id="pricePlus">+</button>
+                  </div>
+                </div>
+                <div class="order-row">
+                  <label>Market LTP</label>
+                  <div class="order-readonly" id="orderLtp">—</div>
+                </div>
+                <div class="order-row">
+                  <label>Est. Charges</label>
+                  <div class="order-readonly" id="orderCharges">—</div>
+                </div>
+                <div class="order-row">
+                  <label>Total Cost</label>
+                  <div class="order-readonly strong" id="orderTotal">—</div>
+                </div>
+                <div class="order-row">
+                  <label>Available Cash</label>
+                  <div class="order-readonly" id="orderCash">—</div>
+                </div>
+                <div class="order-actions">
+                  <button class="buy-btn" id="buyBtn">BUY</button>
+                  <button class="sell-btn" id="sellBtn">SELL</button>
+                </div>
+                <div class="market-notice" id="marketNotice"></div>
+                <div class="held-info" id="heldInfo">—</div>
+              </div>
+
+              <div class="recent-trades">
+                <h4>Recent Trades</h4>
+                <div class="recent-list" id="recentTrades"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== PORTFOLIO ============================== -->
+    <section class="tab-panel" id="tab-portfolio" hidden>
+      <div class="summary-grid">
+        <div class="summary-card">
+          <span class="sum-label">Cash Balance</span>
+          <span class="sum-value" id="pCash">—</span>
+        </div>
+        <div class="summary-card">
+          <span class="sum-label">Invested</span>
+          <span class="sum-value" id="pInvested">—</span>
+        </div>
+        <div class="summary-card">
+          <span class="sum-label">Market Value</span>
+          <span class="sum-value" id="pMv">—</span>
+        </div>
+        <div class="summary-card">
+          <span class="sum-label">Total Equity</span>
+          <span class="sum-value accent" id="pTotal">—</span>
+        </div>
+        <div class="summary-card">
+          <span class="sum-label">Total P&amp;L</span>
+          <span class="sum-value" id="pTotalPnl">—</span>
+        </div>
+        <div class="summary-card">
+          <span class="sum-label">Realized P&amp;L</span>
+          <span class="sum-value" id="pRealized">—</span>
+        </div>
+      </div>
+
+      <div class="results-head">
+        <h2>Holdings <span class="count-badge" id="holdCount">0</span></h2>
+        <button class="ghost-btn" id="resetBtn">Reset Account (₹1,00,000)</button>
+      </div>
+      <div class="table-wrap">
+        <table id="holdingsTable">
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th class="num">Qty</th>
+              <th class="num">Avg Price</th>
+              <th class="num">LTP</th>
+              <th class="num">Invested</th>
+              <th class="num">Current Value</th>
+              <th class="num">P&amp;L</th>
+              <th class="num">P&amp;L %</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="holdingsBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="holdEmpty" hidden>
+        <div class="empty-icon">◌</div>
+        <p>No holdings yet.</p>
+        <p class="empty-sub">Buy your first stock from the Trade tab.</p>
+      </div>
+    </section>
+
+    <!-- ============================== ORDERS ============================== -->
+    <section class="tab-panel" id="tab-orders" hidden>
+      <div class="results-head">
+        <h2>Orders <span class="count-badge" id="orderCount">0</span></h2>
+        <span class="last-updated" id="ordersUpdated">—</span>
+      </div>
+      <div class="table-wrap">
+        <table id="ordersTable">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Type</th>
+              <th>Symbol</th>
+              <th class="num">Qty</th>
+              <th class="num">Limit Price</th>
+              <th class="num">Fill Price</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="orderEmpty" hidden>
+        <div class="empty-icon">◌</div>
+        <p>No orders placed yet.</p>
+        <p class="empty-sub">Place a limit order from the Trade tab.</p>
+      </div>
+    </section>
+
+    <!-- ============================== HISTORY ============================== -->
+    <section class="tab-panel" id="tab-history" hidden>
+      <div class="results-head">
+        <h2>Transaction History <span class="count-badge" id="tradeCount">0</span></h2>
+      </div>
+      <div class="table-wrap">
+        <table id="tradesTable">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Type</th>
+              <th>Symbol</th>
+              <th>Name</th>
+              <th class="num">Qty</th>
+              <th class="num">Price</th>
+              <th class="num">Value</th>
+              <th class="num">Charges</th>
+              <th class="num">Realized P&amp;L</th>
+            </tr>
+          </thead>
+          <tbody id="tradesBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="tradeEmpty" hidden>
+        <div class="empty-icon">◌</div>
+        <p>No trades yet.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Paper trading demo. Virtual ₹1,00,000. Data: Yahoo Finance (NSE spot). RSI/ADX 14 (Wilder). Not investment advice.</p>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-overlay" id="orderModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">Confirm Order</h3>
+        <button class="modal-close" id="modalClose" aria-label="Close">×</button>
+      </div>
+      <div class="modal-symbol">
+        <span id="modalSymbol">—</span>
+        <span class="watch-name" id="modalName">—</span>
+      </div>
+      <div class="modal-row">
+        <label>Order Type</label>
+        <div class="seg-control">
+          <button class="seg active" id="segMarket" data-type="market">Market (Current Price)</button>
+          <button class="seg" id="segLimit" data-type="limit">Limit</button>
+        </div>
+      </div>
+      <div class="modal-row">
+        <label id="modalPriceLabel">Price (₹)</label>
+        <input type="number" id="modalPrice" step="0.05" min="0.01" />
+      </div>
+      <div class="modal-row">
+        <label>Quantity</label>
+        <div class="qty-control">
+          <button class="qty-btn" id="modalQtyMinus">−</button>
+          <input type="number" id="modalQty" value="1" min="1" step="1" />
+          <button class="qty-btn" id="modalQtyPlus">+</button>
+        </div>
+      </div>
+      <div class="modal-row">
+        <label>Current LTP</label>
+        <div class="modal-static" id="modalLtp">—</div>
+      </div>
+      <div class="modal-row">
+        <label>Est. Charges</label>
+        <div class="modal-static" id="modalCharges">—</div>
+      </div>
+      <div class="modal-row">
+        <label>Total</label>
+        <div class="modal-static strong" id="modalTotal">—</div>
+      </div>
+      <div class="modal-note" id="modalNote"></div>
+      <div class="modal-actions">
+        <button class="modal-cancel" id="modalCancelBtn">Cancel</button>
+        <button class="modal-confirm" id="modalConfirmBtn">Confirm BUY</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=6"></script>
+</body>
+</html>
